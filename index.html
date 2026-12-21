@@ -2,13 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>الحجز والدفع</title>
+<title>carpus</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--main:#a86e46;--main2:#d9a066;--bg:#fbf6ef;--card:#fff;--text:#3a2a1e;--muted:#8f7a68;--line:#ecdcc8}
 *{box-sizing:border-box}body{margin:0;font-family:Tajawal,sans-serif;background:var(--bg);color:var(--text)}
-.wrap{max-width:520px;margin:auto;padding:24px 16px 120px}
-header{text-align:center;margin-bottom:20px}header img{width:120px;height:120px;border-radius:24px;box-shadow:0 6px 20px rgba(168,110,70,.25)}header h1{margin:8px 0 4px;font-size:24px}
+.wrap{max-width:520px;margin:auto;padding:24px 16px 130px}
+header{text-align:center;margin-bottom:20px}header img{width:120px;height:120px;border-radius:24px;box-shadow:0 6px 20px rgba(168,110,70,.25)}header h1{margin:8px 0 4px;font-size:26px;letter-spacing:1px}
 h2{font-size:17px;margin:24px 0 10px}
 .opt{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer}
 .opt:has(input:checked){border-color:var(--main);background:#fbf1e6}
@@ -16,6 +16,21 @@ h2{font-size:17px;margin:24px 0 10px}
 .opt .p{margin-inline-start:auto;font-weight:700;white-space:nowrap}
 label.f{display:block;font-size:14px;margin:12px 0 6px}
 input.t{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff}
+.cal{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700}
+.cal-h button{border:0;background:#fbf1e6;color:var(--main);width:34px;height:34px;border-radius:10px;font-size:18px;cursor:pointer}
+.cal-h button:disabled{opacity:.3;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.grid .wd{font-size:12px;color:var(--muted);padding:4px 0}
+.day{padding:9px 0;border-radius:10px;font-size:14px;cursor:pointer;border:1.5px solid transparent}
+.day:hover{border-color:var(--line)}
+.day.off{color:#c9bcae;cursor:not-allowed;text-decoration:none}
+.day.booked{background:#f3e3e0;color:#b9776b;cursor:not-allowed;text-decoration:line-through}
+.day.sel{background:linear-gradient(135deg,var(--main2),var(--main));color:#fff}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:5px;vertical-align:middle}
+.legend .b::before{background:#f3e3e0}.legend .s::before{background:var(--main)}
+.picked{margin-top:8px;font-size:14px;color:var(--main);font-weight:700;min-height:20px}
 .terms{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;white-space:pre-line;color:#555}
 .agree{display:flex;gap:8px;margin-top:10px;font-size:14px}
 .times{display:flex;gap:10px;margin-top:12px}.times div{flex:1;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px;text-align:center}.times span{display:block;font-size:13px;color:var(--muted)}.times b{color:var(--main)}
@@ -28,16 +43,23 @@ input.t{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12p
 </head>
 <body>
 <div class="wrap">
-  <header><img src="logo.jpg" alt="Carpus كاربس"><h1 id="brand">…</h1><div style="color:var(--muted)">اختر باقتك وأكمل الحجز</div></header>
+  <header><img src="logo.jpg" alt="carpus"><h1 id="brand">carpus</h1><div style="color:var(--muted)">اختر باقتك وأكمل الحجز</div></header>
 
   <h2>الباقات</h2><div id="pkgs"></div>
   <h2 id="addonsTitle">الإضافات</h2><div id="addons"></div>
 
+  <h2>تاريخ الحجز</h2>
+  <div class="cal">
+    <div class="cal-h"><button id="prev" aria-label="الشهر السابق">›</button><span id="mlabel"></span><button id="next" aria-label="الشهر التالي">‹</button></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend"><span class="b">محجوز</span><span class="s">اختيارك</span></div>
+  </div>
+  <div class="picked" id="picked"></div>
+  <div class="times"><div><span>الدخول</span><b id="cin"></b></div><div><span>الخروج</span><b id="cout"></b></div></div>
+
   <h2>بياناتك</h2>
   <label class="f">الاسم</label><input class="t" id="name" autocomplete="name">
   <label class="f">رقم الجوال</label><input class="t" id="phone" inputmode="tel" placeholder="05xxxxxxxx">
-  <label class="f">تاريخ الحجز</label><input class="t" id="date" type="date">
-  <div class="times"><div><span>الدخول</span><b>4:00 العصر</b></div><div><span>الخروج</span><b>4:00 الفجر</b></div></div>
 
   <h2>الشروط والأحكام</h2><div class="terms" id="terms"></div>
   <label class="agree"><input type="checkbox" id="agree"> قرأت الشروط وأوافق عليها</label>
@@ -47,14 +69,40 @@ input.t{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12p
 <div class="bar"><div class="err" id="err"></div><button id="pay">ادفع الآن</button></div>
 
 <script>
-let C;const $=id=>document.getElementById(id);const fmt=n=>n.toLocaleString('ar-SA')+' ريال';
+let C, BOOKED=new Set(), TODAY, SEL=null, VIEW;
+const $=id=>document.getElementById(id);const fmt=n=>n.toLocaleString('ar-SA')+' ريال';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');const iso=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const WD=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+
+function loadBooked(){return fetch('/api/booked').then(r=>r.json()).then(b=>{TODAY=b.today;BOOKED=new Set(b.booked||[]);
+  if(!VIEW){const [y,m]=TODAY.split('-').map(Number);VIEW={y,m:m-1}} if(SEL&&BOOKED.has(SEL)){SEL=null;$('picked').textContent='';} drawCal();})}
+function drawCal(){
+  const {y,m}=VIEW;$('mlabel').textContent=MONTHS[m]+' '+y;
+  const first=new Date(Date.UTC(y,m,1)).getUTCDay(), days=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  let h=WD.map(w=>`<div class="wd">${w}</div>`).join('');
+  for(let i=0;i<first;i++)h+='<div></div>';
+  for(let d=1;d<=days;d++){const k=iso(y,m,d);let cls='day';
+    if(k<TODAY)cls+=' off';else if(BOOKED.has(k))cls+=' booked';if(k===SEL)cls+=' sel';
+    h+=`<div class="${cls}" data-d="${k}">${d}</div>`;}
+  $('grid').innerHTML=h;
+  const [ty,tm]=TODAY.split('-').map(Number);$('prev').disabled=(y<ty||(y===ty&&m<=tm-1));
+}
+$('grid').onclick=e=>{const el=e.target.closest('.day');if(!el)return;const k=el.dataset.d;
+  if(k<TODAY){$('err').textContent='هذا التاريخ مضى';return}
+  if(BOOKED.has(k)){$('err').textContent='هذا اليوم محجوز، اختر يوم ثاني';return}
+  $('err').textContent='';SEL=k;const [yy,mm,dd]=k.split('-').map(Number);$('picked').textContent='✓ '+dd+' '+MONTHS[mm-1]+' '+yy;drawCal();};
+$('prev').onclick=()=>{VIEW.m--;if(VIEW.m<0){VIEW.m=11;VIEW.y--}drawCal()};
+$('next').onclick=()=>{VIEW.m++;if(VIEW.m>11){VIEW.m=0;VIEW.y++}drawCal()};
+
 fetch('/api/catalog').then(r=>r.json()).then(c=>{C=c;$('brand').textContent=c.brand;document.title=c.brand;
-  $('terms').textContent=c.terms;
+  $('terms').textContent=c.terms;$('cin').textContent=c.checkIn;$('cout').textContent=c.checkOut;
   $('pkgs').innerHTML=c.packages.map((p,i)=>`<label class="opt"><input type="radio" name="pkg" value="${p.id}" ${i==0?'checked':''}><div><div class="n">${esc(p.name)}</div><div class="d">${esc(p.desc||'')}</div></div><div class="p">${fmt(p.price)}</div></label>`).join('');
   if(!c.addons.length){$('addonsTitle').style.display='none'}
   $('addons').innerHTML=c.addons.map(a=>`<label class="opt"><input type="checkbox" name="add" value="${a.id}"><div class="n">${esc(a.name)}</div><div class="p">+ ${fmt(a.price)}</div></label>`).join('');
   document.querySelectorAll('input[name=pkg],input[name=add]').forEach(e=>e.onchange=calc);calc();});
+loadBooked();
 function sel(){return{pkg:C.packages.find(p=>p.id==document.querySelector('input[name=pkg]:checked')?.value),
   adds:C.addons.filter(a=>[...document.querySelectorAll('input[name=add]:checked')].some(e=>e.value==a.id))}}
 function calc(){const{pkg,adds}=sel();const dep=C.deposit?.price||0;let rows=`<div><span>${esc(pkg.name)}</span><span>${fmt(pkg.price)}</span></div>`;
@@ -62,12 +110,13 @@ function calc(){const{pkg,adds}=sel();const dep=C.deposit?.price||0;let rows=`<d
   if(dep)rows+=`<div><span>${esc(C.deposit.name)}</span><span>${fmt(dep)}</span></div>`;
   const t=pkg.price+adds.reduce((s,a)=>s+a.price,0)+dep;$('sum').innerHTML=rows+`<div class="tot"><span>الإجمالي</span><span>${fmt(t)}</span></div>`;}
 $('pay').onclick=async()=>{$('err').textContent='';const{pkg,adds}=sel();
-  const d={packageId:pkg.id,addons:adds.map(a=>a.id),name:$('name').value.trim(),phone:$('phone').value.trim(),date:$('date').value,agree:$('agree').checked};
-  if(!d.name||!d.phone||!d.date){$('err').textContent='أكمل جميع البيانات';return}
+  const d={packageId:pkg.id,addons:adds.map(a=>a.id),name:$('name').value.trim(),phone:$('phone').value.trim(),date:SEL,agree:$('agree').checked};
+  if(!d.date){$('err').textContent='اختر تاريخ الحجز';return}
+  if(!d.name||!d.phone){$('err').textContent='أكمل جميع البيانات';return}
   if(!d.agree){$('err').textContent='لازم الموافقة على الشروط';return}
   $('pay').disabled=true;$('pay').textContent='جاري التحويل للدفع…';
   try{const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json();
-    if(j.url){location.href=j.url}else throw new Error(j.error||'خطأ')}
+    if(j.url){location.href=j.url}else{if(r.status===409)loadBooked();throw new Error(j.error||'خطأ')}}
   catch(e){$('err').textContent=e.message;$('pay').disabled=false;$('pay').textContent='ادفع الآن'}};
 </script>
 </body></html>
