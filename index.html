@@ -31,6 +31,7 @@ input.t{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12p
 .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:5px;vertical-align:middle}
 .legend .b::before{background:#f3e3e0}.legend .s::before{background:var(--main)}
+.nbox{display:none;align-items:center;gap:12px;margin:8px 0 4px;font-size:14px}.nbox button{width:34px;height:34px;border:0;border-radius:10px;background:#fbf1e6;color:var(--main);font-size:20px;cursor:pointer}.nbox b{min-width:18px;text-align:center;font-size:16px}
 .picked{margin-top:8px;font-size:14px;color:var(--main);font-weight:700;min-height:20px}
 .terms{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;white-space:pre-line;color:#555}
 .agree{display:flex;gap:8px;margin-top:10px;font-size:14px}
@@ -58,6 +59,7 @@ input.t{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12p
     <div class="legend"><span class="b">محجوز</span><span class="s">اختيارك</span></div>
   </div>
   <div class="picked" id="picked"></div>
+  <div class="nbox" id="nbox"><span>عدد الليالي</span><button type="button" id="nminus">−</button><b id="nval">1</b><button type="button" id="nplus">+</button></div>
   <div class="times" id="times"></div>
 
   <h2>بياناتك</h2>
@@ -73,7 +75,7 @@ input.t{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12p
 <div class="bar"><div class="err" id="err"></div><button id="pay">ادفع الآن</button></div>
 
 <script>
-let C, BOOKED=new Set(), TODAY, SEL=null, VIEW;
+let C, BOOKED=new Set(), TODAY, SEL=null, VIEW, NIGHTS=1;
 const $=id=>document.getElementById(id);const fmt=n=>n.toLocaleString('ar-SA')+' ريال';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(2,'0');const iso=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -81,14 +83,15 @@ const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','ي
 const WD=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
 
 function loadBooked(){return fetch('/api/booked').then(r=>r.json()).then(b=>{TODAY=b.today;BOOKED=new Set(b.booked||[]);
-  if(!VIEW){const [y,m]=TODAY.split('-').map(Number);VIEW={y,m:m-1}} if(SEL&&BOOKED.has(SEL)){SEL=null;$('picked').textContent='';} drawCal();})}
+  if(!VIEW){const [y,m]=TODAY.split('-').map(Number);VIEW={y,m:m-1}} if(SEL&&BOOKED.has(SEL)){SEL=null;$('picked').textContent='';} refresh();drawCal();})}
 function drawCal(){
+  if(!VIEW||!C)return;const RG=RANGE();
   const {y,m}=VIEW;$('mlabel').textContent=MONTHS[m]+' '+y;
   const first=new Date(Date.UTC(y,m,1)).getUTCDay(), days=new Date(Date.UTC(y,m+1,0)).getUTCDate();
   let h=WD.map(w=>`<div class="wd">${w}</div>`).join('');
   for(let i=0;i<first;i++)h+='<div></div>';
   for(let d=1;d<=days;d++){const k=iso(y,m,d);let cls='day';
-    if(k<TODAY)cls+=' off';else if(BOOKED.has(k))cls+=' booked';if(k===SEL)cls+=' sel';
+    if(k<TODAY)cls+=' off';else if(BOOKED.has(k))cls+=' booked';if(RG.includes(k))cls+=' sel';
     h+=`<div class="${cls}" data-d="${k}">${d}</div>`;}
   $('grid').innerHTML=h;
   const [ty,tm]=TODAY.split('-').map(Number);$('prev').disabled=(y<ty||(y===ty&&m<=tm-1));
@@ -96,7 +99,7 @@ function drawCal(){
 $('grid').onclick=e=>{const el=e.target.closest('.day');if(!el)return;const k=el.dataset.d;
   if(k<TODAY){$('err').textContent='هذا التاريخ مضى';return}
   if(BOOKED.has(k)){$('err').textContent='هذا اليوم محجوز، اختر يوم ثاني';return}
-  $('err').textContent='';SEL=k;const [yy,mm,dd]=k.split('-').map(Number);$('picked').textContent='✓ '+dd+' '+MONTHS[mm-1]+' '+yy+(isWE(k)?' (ويكند)':' (وسط الأسبوع)');drawCal();calc();};
+  SEL=k;refresh();};
 $('prev').onclick=()=>{VIEW.m--;if(VIEW.m<0){VIEW.m=11;VIEW.y--}drawCal()};
 $('next').onclick=()=>{VIEW.m++;if(VIEW.m>11){VIEW.m=0;VIEW.y++}drawCal()};
 
@@ -107,9 +110,20 @@ fetch('/api/catalog').then(r=>r.json()).then(c=>{C=c;$('brand').textContent=c.br
   $('pkgs').innerHTML=c.packages.map((p,i)=>`<label class="opt"><input type="radio" name="pkg" value="${p.id}" ${i==0?'checked':''}><div><div class="n">${esc(p.name)}</div><div class="d">${esc(p.desc||'')}</div></div><div class="p pr" data-id="${p.id}"></div></label>`).join('');
   if(!c.addons.length){$('addonsTitle').style.display='none'}
   $('addons').innerHTML=c.addons.map(a=>`<label class="opt"><input type="checkbox" name="add" value="${a.id}"><div class="n">${esc(a.name)}</div><div class="p">+ ${fmt(a.price)}</div></label>`).join('');
-  document.querySelectorAll('input[name=pkg],input[name=add]').forEach(e=>e.onchange=calc);calc();});
+  document.querySelectorAll('input[name=pkg],input[name=add]').forEach(e=>e.onchange=refresh);calc();drawCal();});
+$('nminus').onclick=()=>{if(NIGHTS>1){NIGHTS--;refresh()}};$('nplus').onclick=()=>{if(NIGHTS<maxN()){NIGHTS++;refresh()}};
 loadBooked();
 const isWE=k=>{const [y,m,d]=k.split('-').map(Number);return C.weekendDays.includes(new Date(Date.UTC(y,m-1,d)).getUTCDay())};
+const addDays=(k,n)=>{const [y,m,d]=k.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10)};
+const fmtD=k=>{const [y,m,d]=k.split('-').map(Number);return d+' '+MONTHS[m-1]};
+function maxN(){const p=C&&sel().pkg;return p&&p.overnight?7:1}
+function RANGE(){if(!SEL)return[];const n=Math.min(NIGHTS,maxN());return Array.from({length:n},(_,i)=>addDays(SEL,i))}
+function refresh(){if(!C)return;const mx=maxN();if(NIGHTS>mx)NIGHTS=mx;
+  $('nbox').style.display=mx>1?'flex':'none';$('nval').textContent=NIGHTS;
+  const r=RANGE();const bad=r.find(k=>BOOKED.has(k));
+  if(SEL){$('picked').textContent='✓ '+(r.length>1?('من '+fmtD(SEL)+' إلى '+fmtD(addDays(r[r.length-1],1))+' ('+r.length+' ليالي)'):(fmtD(SEL)+' '+SEL.slice(0,4)+(isWE(SEL)?' (ويكند)':' (وسط الأسبوع)')));}
+  $('err').textContent=bad?('يوم '+fmtD(bad)+' محجوز، قلل عدد الليالي أو اختر تاريخ ثاني'):'';
+  drawCal();calc();}
 const priceOf=p=>SEL&&isWE(SEL)?p.weekend:p.weekday;
 function sel(){return{pkg:C.packages.find(p=>p.id==document.querySelector('input[name=pkg]:checked')?.value),
   adds:C.addons.filter(a=>[...document.querySelectorAll('input[name=add]:checked')].some(e=>e.value==a.id))}}
@@ -117,13 +131,16 @@ function calc(){const{pkg,adds}=sel();const dep=C.deposit?.price||0;
   document.querySelectorAll('.pr').forEach(el=>{const p=C.packages.find(x=>x.id==el.dataset.id);
     el.textContent=fmt(priceOf(p));});
   document.querySelectorAll('.trow').forEach(r=>r.classList.toggle('on',r.dataset.k===(pkg.overnight?'overnight':'day')));
-  const pp=priceOf(pkg);let rows=`<div><span>${esc(pkg.name)}${SEL?(isWE(SEL)?' – ويكند':' – وسط الأسبوع'):''}</span><span>${fmt(pp)}</span></div>`;
+  const RR=RANGE();let pp,rows;
+  if(RR.length>1){pp=0;rows=`<div><span>${esc(pkg.name)} – ${RR.length} ليالي</span><span></span></div>`;RR.forEach(k=>{const v=isWE(k)?pkg.weekend:pkg.weekday;pp+=v;rows+=`<div style="font-size:13px;color:#8f7a68"><span>ليلة ${fmtD(k)}${isWE(k)?' (ويكند)':''}</span><span>${fmt(v)}</span></div>`;});}
+  else{pp=priceOf(pkg);rows=`<div><span>${esc(pkg.name)}${SEL?(isWE(SEL)?' – ويكند':' – وسط الأسبوع'):''}</span><span>${fmt(pp)}</span></div>`;}
   adds.forEach(a=>rows+=`<div><span>${esc(a.name)}</span><span>${fmt(a.price)}</span></div>`);
   if(dep)rows+=`<div><span>${esc(C.deposit.name)}</span><span>${fmt(dep)}</span></div>`;
   const tot=pp+adds.reduce((s,a)=>s+a.price,0)+dep;$('sum').innerHTML=rows+`<div class="tot"><span>الإجمالي</span><span>${fmt(tot)}</span></div>`+(SEL?'':'<div class="note">اختر التاريخ عشان يطلع لك السعر النهائي</div>');}
 $('pay').onclick=async()=>{$('err').textContent='';const{pkg,adds}=sel();
-  const d={packageId:pkg.id,addons:adds.map(a=>a.id),name:$('name').value.trim(),phone:$('phone').value.trim(),date:SEL,agree:$('agree').checked};
+  const d={packageId:pkg.id,addons:adds.map(a=>a.id),name:$('name').value.trim(),phone:$('phone').value.trim(),date:SEL,nights:RANGE().length||1,agree:$('agree').checked};
   if(!d.date){$('err').textContent='اختر تاريخ الحجز';return}
+  if(RANGE().some(k=>BOOKED.has(k))){$('err').textContent='فيه يوم محجوز داخل الفترة، عدّل الليالي أو التاريخ';return}
   if(!d.name||!d.phone){$('err').textContent='أكمل جميع البيانات';return}
   if(!d.agree){$('err').textContent='لازم الموافقة على الشروط';return}
   $('pay').disabled=true;$('pay').textContent='جاري التحويل للدفع…';
