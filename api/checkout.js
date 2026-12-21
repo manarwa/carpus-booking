@@ -1,4 +1,4 @@
-import { catalog } from "./_catalog.js";
+import { catalog, priceFor, isWeekend } from "./_catalog.js";
 import { getBookedDates, todayRiyadh } from "./_booked.js";
 
 export default async function handler(req, res) {
@@ -22,7 +22,8 @@ export default async function handler(req, res) {
 
   const addons = catalog.addons.filter(a => Array.isArray(b.addons) && b.addons.includes(a.id));
   const deposit = catalog.deposit?.price || 0;
-  const total = pkg.price + addons.reduce((s, a) => s + a.price, 0) + deposit;
+  const pkgPrice = priceFor(pkg, date);
+  const total = pkgPrice + addons.reduce((s, a) => s + a.price, 0) + deposit;
 
   let phone = String(b.phone).replace(/\D/g, "");
   if (phone.startsWith("966")) phone = phone.slice(3);
@@ -43,8 +44,10 @@ export default async function handler(req, res) {
       addons: addons.map(a => a.name).join(", ") || "-",
       deposit: String(deposit),
       booking_date: date,
+      day_type: isWeekend(date) ? "weekend" : "weekday",
+      package_price: String(pkgPrice),
       check_in: "3:00 PM",
-      check_out: "6:00 AM (next day)"
+      check_out: pkg.overnight ? "12:00 PM (next day)" : "6:00 AM (next day)"
     },
     reference: { transaction: ref, order: ref },
     receipt: { email: false, sms: true },
