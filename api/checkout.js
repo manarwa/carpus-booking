@@ -1,4 +1,5 @@
 import { catalog } from "./_catalog.js";
+import { getBookedDates, todayRiyadh } from "./_booked.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -10,6 +11,14 @@ export default async function handler(req, res) {
   if (!pkg) return res.status(400).json({ error: "اختر باقة" });
   if (!b.name || !b.phone || !b.date) return res.status(400).json({ error: "أكمل البيانات" });
   if (!b.agree) return res.status(400).json({ error: "لازم الموافقة على الشروط" });
+
+  const date = String(b.date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "تاريخ غير صحيح" });
+  if (date < todayRiyadh()) return res.status(400).json({ error: "هذا التاريخ مضى، اختر تاريخ ثاني" });
+  try {
+    const booked = await getBookedDates();
+    if (booked.includes(date)) return res.status(409).json({ error: "هذا اليوم محجوز، اختر يوم ثاني" });
+  } catch (e) { console.error("booked check failed", e); }
 
   const addons = catalog.addons.filter(a => Array.isArray(b.addons) && b.addons.includes(a.id));
   const deposit = catalog.deposit?.price || 0;
@@ -28,14 +37,14 @@ export default async function handler(req, res) {
     customer_initiated: true,
     threeDSecure: true,
     save_card: false,
-    description: `${pkg.name}${addons.length ? " + " + addons.map(a => a.name).join(" + ") : ""}${deposit ? " + تأمين" : ""}`,
+    description: `${pkg.name}${addons.length ? " + " + addons.map(a => a.name).join(" + ") : ""}${deposit ? " + تأمين" : ""} - ${date}`,
     metadata: {
       package: pkg.name,
       addons: addons.map(a => a.name).join(", ") || "-",
       deposit: String(deposit),
-      booking_date: String(b.date).slice(0, 40),
-      check_in: "4:00 PM",
-      check_out: "4:00 AM (next day)"
+      booking_date: date,
+      check_in: "3:00 PM",
+      check_out: "6:00 AM (next day)"
     },
     reference: { transaction: ref, order: ref },
     receipt: { email: false, sms: true },
