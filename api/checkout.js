@@ -43,7 +43,7 @@ export default async function handler(req, res) {
       first_name: String(b.name).slice(0, 60),
       phone: { country_code: "966", number: phone }
     },
-    source: { id: "src_card" },
+    source: { id: "src_all" },
     redirect: { url: `${origin}/success.html` }
   };
 
