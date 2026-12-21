@@ -30,7 +30,7 @@ async function sendEmail(info) {
   if (!key || !to) return;
   const rows = [
     ["الاسم", info.name], ["الجوال", "0" + (info.phone || "")], ["الباقة", info.package],
-    ["التاريخ", info.date], ["النوع", info.dayType === "weekend" ? "ويكند" : "وسط الأسبوع"],
+    ["التاريخ", info.dates], ["عدد الليالي", info.nights], ["النوع", info.dayType === "weekend" ? "ويكند" : "وسط الأسبوع"],
     ["المبلغ", info.amount + " ريال (شامل التأمين)"], ["رقم العملية", info.id]
   ];
   const html = `<div dir="rtl" style="font-family:Tahoma,Arial;font-size:15px"><h2>حجز جديد ✅</h2><table cellpadding="6">${rows.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${String(v ?? "-").replace(/[<>&"]/g, "")}</td></tr>`).join("")}</table></div>`;
@@ -45,14 +45,16 @@ async function sendEmail(info) {
 export async function recordBooking(charge) {
   const d = charge?.metadata?.booking_date;
   if (charge?.status !== "CAPTURED" || !/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return false;
+  const all = String(charge.metadata.booking_dates || d).split(",").filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x));
+  if (!all.includes(d)) all.unshift(d);
   const path = `bookings/${d}/${charge.id}.json`;
   if (await exists(path)) return true;
   const info = {
-    id: charge.id, date: d, package: charge.metadata.package, dayType: charge.metadata.day_type,
+    id: charge.id, date: d, dates: all.join("، "), nights: all.length, package: charge.metadata.package, dayType: charge.metadata.day_type,
     amount: charge.amount, name: charge.customer?.first_name, phone: charge.customer?.phone?.number,
     at: new Date().toISOString()
   };
-  await put(path, JSON.stringify(info), { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json" });
+  for (const x of all) await put(`bookings/${x}/${charge.id}.json`, JSON.stringify(info), { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json" });
   try { await sendEmail(info); } catch (e) { console.error("email error", e); }
   return true;
 }

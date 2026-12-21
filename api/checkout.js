@@ -15,14 +15,17 @@ export default async function handler(req, res) {
   const date = String(b.date);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "تاريخ غير صحيح" });
   if (date < todayRiyadh()) return res.status(400).json({ error: "هذا التاريخ مضى، اختر تاريخ ثاني" });
+  const nights = pkg.overnight ? Math.min(Math.max(parseInt(b.nights) || 1, 1), 7) : 1;
+  const dates = Array.from({ length: nights }, (_, i) => { const [y, m, dd] = date.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd + i)).toISOString().slice(0, 10); });
   try {
     const booked = await getBookedDates();
-    if (booked.includes(date)) return res.status(409).json({ error: "هذا اليوم محجوز، اختر يوم ثاني" });
+    const clash = dates.find(x => booked.includes(x));
+    if (clash) return res.status(409).json({ error: `يوم ${clash} محجوز، اختر تاريخ ثاني أو قلل عدد الليالي` });
   } catch (e) { console.error("booked check failed", e); }
 
   const addons = catalog.addons.filter(a => Array.isArray(b.addons) && b.addons.includes(a.id));
   const deposit = catalog.deposit?.price || 0;
-  const pkgPrice = priceFor(pkg, date);
+  const pkgPrice = dates.reduce((s, x) => s + priceFor(pkg, x), 0);
   const total = pkgPrice + addons.reduce((s, a) => s + a.price, 0) + deposit;
 
   let phone = String(b.phone).replace(/\D/g, "");
@@ -38,12 +41,14 @@ export default async function handler(req, res) {
     customer_initiated: true,
     threeDSecure: true,
     save_card: false,
-    description: `${pkg.name}${addons.length ? " + " + addons.map(a => a.name).join(" + ") : ""}${deposit ? " + تأمين" : ""} - ${date}`,
+    description: `${pkg.name}${addons.length ? " + " + addons.map(a => a.name).join(" + ") : ""}${deposit ? " + تأمين" : ""} - ${date}${nights > 1 ? " (" + nights + " ليالي)" : ""}`,
     metadata: {
       package: pkg.name,
       addons: addons.map(a => a.name).join(", ") || "-",
       deposit: String(deposit),
       booking_date: date,
+      nights: String(nights),
+      booking_dates: dates.join(","),
       day_type: isWeekend(date) ? "weekend" : "weekday",
       package_price: String(pkgPrice),
       check_in: "3:00 PM",
