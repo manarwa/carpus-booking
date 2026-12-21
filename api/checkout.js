@@ -56,7 +56,8 @@ export default async function handler(req, res) {
       phone: { country_code: "966", number: phone }
     },
     source: { id: "src_all" },
-    redirect: { url: `${origin}/success.html` }
+    redirect: { url: `${origin}/success.html` },
+    post: { url: `${origin}/api/notify` }
   };
 
   try {
