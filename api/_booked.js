@@ -1,4 +1,4 @@
-import { list, put } from "@vercel/blob";
+import { list, put, head } from "@vercel/blob";
 import { catalog } from "./_catalog.js";
 
 export function todayRiyadh() {
@@ -20,13 +20,40 @@ export async function getBookedDates() {
   return [...dates].sort();
 }
 
+async function exists(path) {
+  try { await head(path); return true; } catch { return false; }
+}
+
+async function sendEmail(info) {
+  const key = process.env.RESEND_API_KEY;
+  const to = catalog.contact?.email;
+  if (!key || !to) return;
+  const rows = [
+    ["الاسم", info.name], ["الجوال", "0" + (info.phone || "")], ["الباقة", info.package],
+    ["التاريخ", info.date], ["النوع", info.dayType === "weekend" ? "ويكند" : "وسط الأسبوع"],
+    ["المبلغ", info.amount + " ريال (شامل التأمين)"], ["رقم العملية", info.id]
+  ];
+  const html = `<div dir="rtl" style="font-family:Tahoma,Arial;font-size:15px"><h2>حجز جديد ✅</h2><table cellpadding="6">${rows.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${String(v ?? "-").replace(/[<>&"]/g, "")}</td></tr>`).join("")}</table></div>`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: "carpus <onboarding@resend.dev>", to: [to], subject: `حجز جديد - ${info.date} - ${info.name}`, html })
+  });
+  if (!r.ok) console.error("email failed", await r.text());
+}
+
 export async function recordBooking(charge) {
   const d = charge?.metadata?.booking_date;
   if (charge?.status !== "CAPTURED" || !/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return false;
-  await put(`bookings/${d}/${charge.id}.json`, JSON.stringify({
-    id: charge.id, date: d, package: charge.metadata.package, amount: charge.amount,
-    name: charge.customer?.first_name, phone: charge.customer?.phone?.number, at: new Date().toISOString()
-  }), { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json" });
+  const path = `bookings/${d}/${charge.id}.json`;
+  if (await exists(path)) return true;
+  const info = {
+    id: charge.id, date: d, package: charge.metadata.package, dayType: charge.metadata.day_type,
+    amount: charge.amount, name: charge.customer?.first_name, phone: charge.customer?.phone?.number,
+    at: new Date().toISOString()
+  };
+  await put(path, JSON.stringify(info), { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json" });
+  try { await sendEmail(info); } catch (e) { console.error("email error", e); }
   return true;
 }
 

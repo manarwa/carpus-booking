@@ -3,7 +3,7 @@ export const catalog = {
   brand: "carpus",
   currency: "SAR",
   // أيام الويكند (0=الأحد ... 4=الخميس، 5=الجمعة، 6=السبت) حسب تاريخ الدخول
-  weekendDays: [4, 5],
+  weekendDays: [4, 5, 6],
   packages: [
     { id: "basic",  name: "الباقة الأساسية",    weekday: 900,  weekend: 1400, overnight: false, desc: "بدون غرف النوم وبدون طاولات الطعام" },
     { id: "tables", name: "باقة طاولات الطعام", weekday: 1100, weekend: 1600, overnight: false, desc: "طاولات الطعام" },
@@ -14,6 +14,7 @@ export const catalog = {
     day:       { in: "3:00 مساءً", out: "4:00 صباحاً" },
     overnight: { in: "3:00 مساءً", out: "12:00 ظهراً" }
   },
+  contact: { whatsapp: "966558229798", phone: "0558229798", email: "carpus.ksa@gmail.com" },
   addons: [],
   deposit: { name: "مبلغ التأمين (مسترد)", price: 500 },
   // تواريخ تبين تقفلينها يدوياً (حجوزات من برا الموقع) بصيغة "2027-01-15"
