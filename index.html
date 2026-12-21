@@ -34,7 +34,9 @@ input.t{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12p
 .picked{margin-top:8px;font-size:14px;color:var(--main);font-weight:700;min-height:20px}
 .terms{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;white-space:pre-line;color:#555}
 .agree{display:flex;gap:8px;margin-top:10px;font-size:14px}
-.times{margin-top:12px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:4px 12px}.trow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;font-size:14px}.trow+.trow{border-top:1px dashed var(--line)}.trow b{min-width:72px}.trow span{color:var(--muted)}.trow.on{color:var(--main)}.trow.on span{color:var(--main);font-weight:700}
+.times{margin-top:12px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:4px 12px}.tmain{display:flex;justify-content:space-around;padding:10px 0;font-size:15px}.tmain b{color:var(--main)}.tsub{font-size:12px;color:var(--muted);text-align:center;padding:0 0 8px}
+.contact{display:flex;align-items:center;justify-content:center;gap:8px;margin:26px 0 0;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--text);text-decoration:none;font-size:14px}.contact b{color:#1f9d55;direction:ltr}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;font-size:14px}.trow+.trow{border-top:1px dashed var(--line)}.trow b{min-width:72px}.trow span{color:var(--muted)}.trow.on{color:var(--main)}.trow.on span{color:var(--main);font-weight:700}
 .sum{background:#fff;border-radius:14px;padding:14px;border:1px solid var(--line)}.sum div{display:flex;justify-content:space-between;margin:4px 0}
 .sum .tot{font-weight:700;font-size:18px;border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
 .bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px}
@@ -66,6 +68,7 @@ input.t{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12p
   <label class="agree"><input type="checkbox" id="agree"> قرأت الشروط وأوافق عليها</label>
 
   <h2>الملخص</h2><div class="sum" id="sum"></div>
+  <a class="contact" id="wa" href="#" target="_blank" rel="noopener">💬 للتواصل واتساب: <b id="wan"></b></a>
 </div>
 <div class="bar"><div class="err" id="err"></div><button id="pay">ادفع الآن</button></div>
 
@@ -99,7 +102,8 @@ $('next').onclick=()=>{VIEW.m++;if(VIEW.m>11){VIEW.m=0;VIEW.y++}drawCal()};
 
 fetch('/api/catalog').then(r=>r.json()).then(c=>{C=c;$('brand').textContent=c.brand;document.title=c.brand;
   $('terms').textContent=c.terms;
-  $('times').innerHTML=[['day','بدون مبيت'],['overnight','مع المبيت']].map(([k,l])=>`<div class="trow" data-k="${k}"><b>${l}</b><span>الدخول ${c.times[k].in}</span><span>الخروج ${c.times[k].out}</span></div>`).join('');
+  $('times').innerHTML=`<div class="tmain"><span>الدخول <b>${c.times.day.in}</b></span><span>الخروج <b>${c.times.day.out}</b></span></div><div class="tsub">في حال المبيت (باقة غرف النوم أو الشاملة) يكون الخروج الساعة ${c.times.overnight.out} من اليوم التالي</div>`;
+  if(c.contact){$('wa').href='https://wa.me/'+c.contact.whatsapp;$('wan').textContent=c.contact.phone;}
   $('pkgs').innerHTML=c.packages.map((p,i)=>`<label class="opt"><input type="radio" name="pkg" value="${p.id}" ${i==0?'checked':''}><div><div class="n">${esc(p.name)}</div><div class="d">${esc(p.desc||'')}</div></div><div class="p pr" data-id="${p.id}"></div></label>`).join('');
   if(!c.addons.length){$('addonsTitle').style.display='none'}
   $('addons').innerHTML=c.addons.map(a=>`<label class="opt"><input type="checkbox" name="add" value="${a.id}"><div class="n">${esc(a.name)}</div><div class="p">+ ${fmt(a.price)}</div></label>`).join('');
