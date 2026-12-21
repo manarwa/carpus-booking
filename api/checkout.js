@@ -47,7 +47,7 @@ export default async function handler(req, res) {
       day_type: isWeekend(date) ? "weekend" : "weekday",
       package_price: String(pkgPrice),
       check_in: "3:00 PM",
-      check_out: pkg.overnight ? "12:00 PM (next day)" : "6:00 AM (next day)"
+      check_out: pkg.overnight ? "12:00 PM (next day)" : "4:00 AM (next day)"
     },
     reference: { transaction: ref, order: ref },
     receipt: { email: false, sms: true },
